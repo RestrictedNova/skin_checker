@@ -42,6 +42,7 @@
     "Gamma Doppler|Phase 4": ["#4f9f3a", "Lime and cyan mix"],
     "Emerald": ["#0d9b55", "Solid green"]
   };
+  const NICKNAMES = { "Desert Eagle": "deagle", "Dual Berettas": "duals dualies", "SSG 08": "scout" };
   const SAVE_KEY = "cs2checker.saved.v1";
   const PAGE = 200;
 
@@ -82,7 +83,8 @@
     }
     for (const s of SKINS) {
       s.name = s.w + (s.f ? " | " + s.f : "") + (s.ph ? " (" + s.ph + ")" : "");
-      s.hay = (s.name + " " + s.c + " " + s.r).toLowerCase();
+      // The weapon's name in one piece too, so "ak47", "usps" and "m4a1s" find the AK-47, USP-S and M4A1-S.
+      s.hay = [s.name, s.c, s.r, s.w.replace(/[\s-]+/g, ""), NICKNAMES[s.w] || ""].join(" ").toLowerCase();
       if (s.di != null && s.pi != null) BY_INSPECT.set(s.di + "|" + s.pi, s);
       if (s.pi != null) { if (!BY_PI.has(s.pi)) BY_PI.set(s.pi, []); BY_PI.get(s.pi).push(s); }
       let slug = s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -253,13 +255,14 @@
   /* ---------- render: list ---------- */
 
   function filterList() {
-    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    // Hyphens are optional, so "cz-75" finds the CZ75-Auto.
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean).map(w => [w, w.replace(/-/g, "") || w]);
     shown = SKINS.filter(s =>
       (!s.group || s.lead) &&
       (!state.cat || s.c === state.cat) &&
       (!state.rar || s.r === state.rar) &&
       (!state.only || (s.lead ? s.groupTags.length : s.tags.length)) &&
-      words.every(w => (s.lead ? s.groupHay : s.hay).includes(w)));
+      words.every(([w, joined]) => (s.lead ? s.groupHay : s.hay).includes(w) || (s.lead ? s.groupHay : s.hay).includes(joined)));
   }
 
   function inSelected(s) {
