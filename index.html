@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS2 Skin Rarity Checker</title>
+<meta name="claude:search" content="Search every Counter-Strike 2 skin and check whether yours is rare. Paste an inspect link or type the float and pattern seed to get wear, low-float calls, Case Hardened blue gem percentages, exact fade percentages, Marble Fade Fire and Ice and tip tiers, Doppler and Gamma Doppler gem and phase tiers, Crimson Web, gold gems and glove pattern tiers. Keeps a personal list of checked skins. Similar to a CS2 float and pattern checker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef0f3,#0f1217);--panel:light-dark(#ffffff,#171b22);--ink:light-dark(#12151a,#e8ebf0);
+ --mut:light-dark(#596170,#9aa2ae);--line:light-dark(#d5d9e0,#2a3039);--ac:light-dark(#3355ee,#8099ff);
+ --gd:light-dark(#9a6a00,#f0b93e);--gdbg:light-dark(#fff3d6,#3a2d10);--rd:light-dark(#c62f37,#ff7a7a);
+ --band:#141a26;--bandink:#f2f4f8;--soft:light-dark(#f4f6f9,#1d222b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rajdhani,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--band);color:var(--bandink);padding:22px 0 18px}
+header h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+header p{margin:6px 0 0;color:#b9c1cf;max-width:70ch}
+.inspect{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.inspect input{flex:1 1 320px;background:#0b0f16;color:#f2f4f8;border:1px solid #33405a;border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px}
+.inspect input::placeholder{color:#8590a3}
+.inspect button{background:#f2f4f8;color:#141a26;border:0;border-radius:10px;padding:0 16px;min-height:46px;font-weight:600}
+#insMsg{margin:8px 0 0;font-size:14px;color:#c9d0dc;min-height:1.2em}
+#insMsg.bad{color:#ffb3b3}
+.quick{margin-top:6px;padding-top:12px;border-top:1px solid #2a3448}
+.qhead{margin:0 0 8px;color:#c9d0dc;font-size:14px}
+.qrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:640px}
+.qrow label{font-size:13px;color:#b9c1cf}
+.qrow input{display:block;width:100%;margin-top:4px;background:#0b0f16;color:#f2f4f8;border:1px solid #33405a;border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
+#qpick{margin-top:10px;font-size:14px;color:#c9d0dc}
+#qpick .qbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#qpick button{background:#f2f4f8;color:#141a26;border:0;border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:600}
+#qpick button[aria-pressed=true]{background:#8099ff;color:#fff}
+@media(max-width:520px){.qrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qrow label:last-child{grid-column:1/-1}}
+main{padding:18px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}
+.filters input[type=search]{flex:1 1 100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:16px}
+.filters select{flex:1 1 140px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:16px}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);min-height:44px}
+.chk input{width:18px;height:18px}
+.count{font-size:13px;color:var(--mut);padding:8px 12px 0}
+#list{max-height:68vh;overflow:auto;padding:6px}
+#list button.row{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:none;border:0;border-radius:10px;padding:9px 10px;min-height:44px}
+#list button.row:hover{background:var(--soft)}
+#list button.row[aria-current=true]{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mut)}
+.rowtxt{flex:1}
+.rowtxt b{font-weight:600;display:block}
+.rowtxt small{color:var(--mut);font-size:13px}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:12px;padding:2px 7px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.more{display:block;margin:6px auto 10px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px}
+#panel{padding:18px}
+.empty{color:var(--mut)}
+.empty h2{font-size:26px;color:var(--ink);margin-bottom:8px}
+.empty ol{padding-left:20px;margin:8px 0 0}
+.title{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.title h2{font-size:clamp(26px,3.4vw,34px)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.pill{font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--soft)}
+.pill.rar{border-color:currentColor;font-weight:600}
+.phases{margin:14px 0 0}
+.phases .note{margin:0 0 8px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ph button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;min-height:44px}
+.ph button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.ph b{display:block;font-size:14px}.ph small{display:block;font-size:12px;color:var(--mut)}
+.sw{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid var(--line)}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 0}
+.inputs label{font-size:13px;color:var(--mut);display:block}
+.inputs input{width:100%;margin-top:4px;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:16px}
+.wearbar{margin:16px 0 4px}
+.segs{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line);position:relative}
+.segs div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--mut);border-right:1px solid var(--line);overflow:hidden;white-space:nowrap}
+.segs div:last-child{border-right:0}
+.segs div.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ink)}
+.segs i{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:var(--rd);border-radius:2px}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:3px}
+.verdict{margin:16px 0 0;padding:12px 14px;border-radius:12px;font-weight:600;border:1px solid var(--line);background:var(--soft)}
+.verdict.v3,.verdict.v2{background:var(--gdbg);border-color:var(--gd);color:var(--gd)}
+.verdict.v1{border-color:var(--ac);color:var(--ac)}
+.verdict span{display:block;font-weight:400;color:var(--ink);font-size:14px;margin-top:2px}
+.lines{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.lines li{padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:15px}
+.lines li.l3,.lines li.l2{border-color:var(--gd);background:var(--gdbg)}
+.lines li.l1{border-color:var(--ac)}
+.lines li.lw{border-color:var(--rd);color:var(--rd)}
+.lines li small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.best{margin:18px 0 0}
+.best h3{font-size:20px;margin-bottom:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:6px 11px;font-size:14px;min-height:36px}
+.chips button:hover{border-color:var(--ac)}
+.chips button em{font-style:normal;color:var(--mut);font-size:12px;margin-left:4px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:0 14px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.saved{margin-top:18px;padding:16px}
+.saved h2{font-size:26px}
+.savedhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td .btn{min-height:36px;padding:0 10px;font-size:14px}
+.gcrow{cursor:pointer}.gcrow:hover{background:var(--soft)}
+.gold{color:var(--gd);font-weight:600}
+#gcCard{margin-top:18px}
+.sources{font-size:13px;color:var(--mut);margin-top:18px;max-width:90ch}
+.sources a{color:var(--ac)}
+#loading{padding:18px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--band);color:var(--bandink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>CS2 skin rarity checker</h1>
+  <p>Paste an inspect link, or pick a skin and type its float and pattern seed. You'll see if it's a low float, a blue gem, a full fade, a Fire &amp; Ice or another known rare pattern.</p>
+  <form class="inspect" id="insForm">
+   <input id="ins" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a CS2 inspect link (steam://rungame/730/...)" aria-label="Inspect link">
+   <button type="submit">Read link</button>
+  </form>
+  <p id="insMsg" role="status"></p>
+  <form class="quick" id="quick" autocomplete="off">
+   <p class="qhead">Or type the numbers from the in-game inspect screen</p>
+   <div class="qrow">
+    <label for="qf">Finish catalog<input id="qf" inputmode="numeric" placeholder="e.g. 421"></label>
+    <label for="qs">Pattern template<input id="qs" inputmode="numeric" placeholder="e.g. 842"></label>
+    <label for="qw">Wear rating<input id="qw" inputmode="decimal" placeholder="optional"></label>
+   </div>
+   <div id="qpick" role="status"></div>
+  </form>
+ </div>
+</header>
+<main class="wrap">
+ <div class="grid">
+  <section class="card" aria-label="Skin list">
+   <div class="filters">
+    <input id="q" type="search" placeholder="Search, e.g. karambit doppler ruby" autocomplete="off" aria-label="Search skins">
+    <select id="cat" aria-label="Weapon type"><option value="">All types</option></select>
+    <select id="rar" aria-label="Rarity"><option value="">All rarities</option></select>
+    <label class="chk"><input id="only" type="checkbox"> Pattern data only</label>
+   </div>
+   <div class="count" id="count"></div>
+   <div id="list" role="list"><div id="loading">Loading skin data…</div></div>
+  </section>
+  <section class="card" id="panel" aria-live="polite">
+   <div class="empty">
+    <h2>Check a skin</h2>
+    <ol>
+     <li>Paste an inspect link above, or search for the skin on the left.</li>
+     <li>Type the float and pattern seed from the in-game inspect screen.</li>
+     <li>Save it to your list to compare later.</li>
+    </ol>
+    <p class="note">Press / to jump to search.</p>
+   </div>
+  </section>
+ </div>
+ <section class="card saved" id="gcCard" aria-label="Offline inventory" hidden>
+  <div class="savedhead">
+   <h2>My offline inventory</h2>
+   <div class="chips">
+    <label class="chk"><input id="gcRare" type="checkbox" checked> Rare first</label>
+    <label class="chk"><input id="gcOnly" type="checkbox"> Notable only</label>
+    <button id="gcBtn" type="button">Connect to csgo_gc</button>
+   </div>
+  </div>
+  <p class="note" id="gcStatus">Start the game with <a href="https://github.com/RestrictedNova/csgo_gc">csgo_gc</a>, then connect. <code>inventory_editor_origin</code> in its config has to include <code id="gcOrigin"></code>. The checker only reads your inventory, and it isn't sent anywhere.</p>
+  <div id="gcBody"></div>
+ </section>
+ <section class="card saved" aria-label="My skins">
+  <div class="savedhead">
+   <h2>My skins</h2>
+   <div class="chips"><button id="copyAll" type="button">Copy list</button><button id="clearAll" type="button">Clear list</button></div>
+  </div>
+  <div id="savedBody"><p class="note">Skins you save show up here, best first. The list stays in this browser only.</p></div>
+ </section>
+ <p class="sources">
+  Data: skin list and float ranges from <a href="https://github.com/ByMykel/CSGO-API">CSGO-API</a>.
+  Fade, Amber Fade and Acid Fade percentages from <a href="https://github.com/chescos/csgo-fade-percentage-calculator">csgo-fade-percentage-calculator</a>, and Case Hardened and Heat Treated blue and gold percentages from <a href="https://github.com/chescos/csgo-blue-gem-calculator">csgo-blue-gem-calculator</a>. Both are computed from the game's own pattern placement.
+  Tier lists for Marble Fade on every knife, Doppler and Gamma Doppler phases and gems (Ruby, Sapphire, Black Pearl, Emerald, Max Pink, Max Blue, Max Cyan, Diamond Gem and the rest), Karambit Crimson Web, Case Hardened gold gems, glove patterns and skins like Aphrodite, Party Animal, Solitude, Blue Phosphor, Icarus Fell, Arabesque Mosaic and Amberline come from <a href="https://steamcommunity.com/id/korenevskiy/myworkshopfiles/?section=guides">korenevskiy's Steam guides</a>. M9 Crimson Web tags, extra Karambit and Butterfly Doppler pink and blue tiers and the AK, Five-SeveN and Karambit community blue gem tiers come from <a href="https://github.com/rftwlkdev/riftwalk">Riftwalk</a>.
+  Named special patterns (Five-SeveN Kami, AWP PAW cats, Glock Moonrise stars, Sandstorm and Pink DDPAT gems, Scorched and Urban Masked black and white gems, Electric Hive, Phoenix Blacklight and more) come from the <a href="https://github.com/Helyux/cs2pattern">cs2pattern</a> catalog, with a few one-off looks from <a href="https://cs.money/blog/cs-go-skins/rare-cool-skin-patterns/">cs.money</a>. Blackiimov float bands come from <a href="https://csboard.com/en/blog/cs2-blackiimov-float-values-wear-guide-find-the-purest-black-scope">CSBoard</a>.
+  Tier lists are community opinion and can disagree with each other. Get anything worth real money checked by a pattern specialist before you sell.
+  Free software under the GPL-3.0: <a href="https://github.com/RestrictedNova/skin_checker">source code and licences</a>. Not affiliated with Valve.
+ </p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="inspect.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
